@@ -1,0 +1,10 @@
+export { loanApplicationDescription } from './LoanApplicationDescription';
+export { loanDemandDescription } from './LoanDemandDescription';
+export { loanDescription } from './LoanDescription';
+export { loanDisbursementDescription } from './LoanDisbursementDescription';
+export { loanInterestAccrualDescription } from './LoanInterestAccrualDescription';
+export { loanProductDescription } from './LoanProductDescription';
+export { loanRepaymentDescription } from './LoanRepaymentDescription';
+export { loanRepaymentScheduleDescription } from './LoanRepaymentScheduleDescription';
+export { loanSecurityDescription } from './LoanSecurityDescription';
+export { loanWriteOffDescription } from './LoanWriteOffDescription';
