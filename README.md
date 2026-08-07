@@ -32,7 +32,7 @@ Restart n8n, then search for "Frappe Lending" in the node panel.
 
 ## Credentials
 
-This package uses a single credential type, **Frappe API** (`frappeApi`) — the *same* credential type as the Frappe CRM, Frappe Helpdesk and Frappe HRMS nodes. If you already have it configured, the Frappe Lending node can select it directly.
+This package uses a single credential type, **Frappe API** (`frappeApi`) — the *same* credential type as the Frappe CRM, Frappe Helpdesk and Frappe HR nodes. If you already have it configured, the Frappe Lending node can select it directly.
 
 ### Generating API keys in Frappe
 
@@ -179,6 +179,23 @@ Frappe reports errors in a `_server_messages` field that contains JSON encoded *
 
 Each example below is a node you can paste into an n8n workflow. Replace the `credentials` block with your own credential.
 
+### Link fields
+
+Fields that point at another Frappe record are pickers, not free text. Two shapes, chosen by what
+the target doctype holds:
+
+- **A searchable list** for anything the day fills up — loans, accounts, disbursements. Filtering
+  happens on the Frappe side, 50 rows at a time, and the list shows a readable label beside the
+  identifier: `ACC-LOAN-2026-00001 — Acme Corp`. Every one of them keeps a **By Name** tab for a
+  literal value or an expression.
+- **A dropdown** for the configuration doctypes an administrator maintains — designations, leave
+  types, currencies. n8n labels these `… Name or ID`.
+
+A picker never blocks you: if the list cannot be read, the manual mode still accepts the identifier.
+Note that a searchable field is stored as `{ "__rl": true, "mode": …, "value": … }`, which is why
+the examples below spell it out.
+
+
 ### Loan Product — create
 
 ```json
@@ -196,11 +213,31 @@ Each example below is a node you can paste into an n8n workflow. Replace the `cr
 			"maximum_loan_amount": 40000,
 			"penalty_interest_rate": 12,
 			"grace_period_in_days": 5,
-			"loan_account": "Loans and Advances (Assets) - A",
-			"payment_account": "Bank Account - A",
-			"disbursement_account": "Bank Account - A",
-			"interest_income_account": "Interest Income - A",
-			"penalty_income_account": "Interest Income - A"
+			"loan_account": {
+				"__rl": true,
+				"mode": "name",
+				"value": "Loans and Advances (Assets) - A"
+			},
+			"payment_account": {
+				"__rl": true,
+				"mode": "name",
+				"value": "Bank Account - A"
+			},
+			"disbursement_account": {
+				"__rl": true,
+				"mode": "name",
+				"value": "Bank Account - A"
+			},
+			"interest_income_account": {
+				"__rl": true,
+				"mode": "name",
+				"value": "Interest Income - A"
+			},
+			"penalty_income_account": {
+				"__rl": true,
+				"mode": "name",
+				"value": "Interest Income - A"
+			}
 		}
 	},
 	"type": "n8n-nodes-frappe-lending.frappeLending",
@@ -255,7 +292,11 @@ Frappe makes `applicant_email_address` and `applicant_phone_number` mandatory wh
 	"parameters": {
 		"resource": "loanApplication",
 		"operation": "approve",
-		"documentId": "ACC-LOAP-2026-00001",
+		"documentId": {
+			"__rl": true,
+			"mode": "name",
+			"value": "ACC-LOAP-2026-00001"
+		},
 		"approvalOptions": { "submit": true }
 	},
 	"type": "n8n-nodes-frappe-lending.frappeLending",
@@ -306,7 +347,11 @@ Submitting is what generates the `Loan Repayment Schedule`, so a second node is 
 	"parameters": {
 		"resource": "loan",
 		"operation": "submit",
-		"documentId": "={{ $json.name }}"
+		"documentId": {
+			"__rl": true,
+			"mode": "name",
+			"value": "={{ $json.name }}"
+		}
 	},
 	"type": "n8n-nodes-frappe-lending.frappeLending",
 	"typeVersion": 1,
@@ -354,7 +399,11 @@ Six nodes, end to end: create the loan, submit it, disburse, then record the fir
 			"parameters": {
 				"resource": "loan",
 				"operation": "submit",
-				"documentId": "={{ $json.name }}"
+				"documentId": {
+					"__rl": true,
+					"mode": "name",
+					"value": "={{ $json.name }}"
+				}
 			},
 			"type": "n8n-nodes-frappe-lending.frappeLending",
 			"typeVersion": 1,
@@ -366,7 +415,11 @@ Six nodes, end to end: create the loan, submit it, disburse, then record the fir
 			"parameters": {
 				"resource": "loanDisbursement",
 				"operation": "create",
-				"against_loan": "={{ $json.name }}",
+				"against_loan": {
+					"__rl": true,
+					"mode": "name",
+					"value": "={{ $json.name }}"
+				},
 				"disbursement_date": "2026-08-02",
 				"disbursed_amount": 18000,
 				"additionalFields": {
@@ -384,7 +437,11 @@ Six nodes, end to end: create the loan, submit it, disburse, then record the fir
 			"parameters": {
 				"resource": "loanDisbursement",
 				"operation": "submit",
-				"documentId": "={{ $json.name }}"
+				"documentId": {
+					"__rl": true,
+					"mode": "name",
+					"value": "={{ $json.name }}"
+				}
 			},
 			"type": "n8n-nodes-frappe-lending.frappeLending",
 			"typeVersion": 1,
@@ -396,7 +453,11 @@ Six nodes, end to end: create the loan, submit it, disburse, then record the fir
 			"parameters": {
 				"resource": "loanRepayment",
 				"operation": "create",
-				"against_loan": "={{ $('2. Submit Loan').item.json.name }}",
+				"against_loan": {
+					"__rl": true,
+					"mode": "name",
+					"value": "={{ $('2. Submit Loan').item.json.name }}"
+				},
 				"amount_paid": 337.42,
 				"value_date": "2026-09-01T00:00:00",
 				"additionalFields": { "repayment_type": "Normal Repayment" }
@@ -411,7 +472,11 @@ Six nodes, end to end: create the loan, submit it, disburse, then record the fir
 			"parameters": {
 				"resource": "loanRepayment",
 				"operation": "submit",
-				"documentId": "={{ $json.name }}"
+				"documentId": {
+					"__rl": true,
+					"mode": "name",
+					"value": "={{ $json.name }}"
+				}
 			},
 			"type": "n8n-nodes-frappe-lending.frappeLending",
 			"typeVersion": 1,
@@ -444,11 +509,19 @@ Two things make this chain work:
 	"parameters": {
 		"resource": "loanDisbursement",
 		"operation": "create",
-		"against_loan": "ACC-LOAN-2026-00001",
+		"against_loan": {
+			"__rl": true,
+			"mode": "name",
+			"value": "ACC-LOAN-2026-00001"
+		},
 		"disbursement_date": "2026-08-02",
 		"disbursed_amount": 18000,
 		"additionalFields": {
-			"bank_account": "Compte Jean Martin",
+			"bank_account": {
+				"__rl": true,
+				"mode": "name",
+				"value": "Compte Jean Martin"
+			},
 			"mode_of_payment": "Wire Transfer",
 			"reference_number": "VIR-20260802-4471",
 			"reference_date": "2026-08-02"
@@ -473,7 +546,11 @@ Remember to **Submit**: a draft disbursement moves no money.
 	"parameters": {
 		"resource": "loanRepayment",
 		"operation": "create",
-		"against_loan": "ACC-LOAN-2026-00001",
+		"against_loan": {
+			"__rl": true,
+			"mode": "name",
+			"value": "ACC-LOAN-2026-00001"
+		},
 		"amount_paid": 337.42,
 		"value_date": "2026-09-01T00:00:00",
 		"additionalFields": {
@@ -577,7 +654,11 @@ Any submittable resource, given its document ID:
 	"parameters": {
 		"resource": "loanDisbursement",
 		"operation": "cancel",
-		"documentId": "LM-DIS-00001"
+		"documentId": {
+			"__rl": true,
+			"mode": "name",
+			"value": "LM-DIS-00001"
+		}
 	},
 	"type": "n8n-nodes-frappe-lending.frappeLending",
 	"typeVersion": 1,
@@ -596,7 +677,11 @@ Cancelling reverses the document's general ledger entries. Frappe refuses when a
 	"parameters": {
 		"resource": "loanProduct",
 		"operation": "delete",
-		"documentId": "CREDIT-AUTO-60"
+		"documentId": {
+			"__rl": true,
+			"mode": "name",
+			"value": "CREDIT-AUTO-60"
+		}
 	},
 	"type": "n8n-nodes-frappe-lending.frappeLending",
 	"typeVersion": 1,

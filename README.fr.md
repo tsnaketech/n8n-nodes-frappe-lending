@@ -32,7 +32,7 @@ Redémarrez n8n, puis cherchez « Frappe Lending » dans le panneau des nœuds.
 
 ## Credentials
 
-Ce package utilise un seul type de credential, **Frappe API** (`frappeApi`) — le *même* que les nœuds Frappe CRM, Frappe Helpdesk et Frappe HRMS. S'il est déjà configuré, le nœud Frappe Lending peut le sélectionner directement.
+Ce package utilise un seul type de credential, **Frappe API** (`frappeApi`) — le *même* que les nœuds Frappe CRM, Frappe Helpdesk et Frappe HR. S'il est déjà configuré, le nœud Frappe Lending peut le sélectionner directement.
 
 ### Générer les clés API dans Frappe
 
@@ -179,6 +179,23 @@ Les réponses `401` et `403` portent une indication supplémentaire pointant ver
 
 Chaque exemple ci-dessous est un nœud que vous pouvez coller dans un workflow n8n. Remplacez le bloc `credentials` par le vôtre.
 
+### Champs Link
+
+Les champs qui pointent vers un autre enregistrement Frappe sont des sélecteurs, plus du texte
+libre. Deux formes, choisies selon ce que contient le doctype visé :
+
+- **Une liste cherchable** pour tout ce que l'activité alimente — prêts, comptes, décaissements. Le
+  filtrage se fait côté Frappe, par pages de 50, et la liste affiche un libellé lisible à côté de
+  l'identifiant : `ACC-LOAN-2026-00001 — Acme Corp`. Chacun garde un onglet **By Name** pour une
+  valeur littérale ou une expression.
+- **Une liste déroulante** pour les doctypes de configuration qu'un administrateur maintient —
+  produits de prêt, centres de coût, modes de paiement. n8n les libelle `… Name or ID`.
+
+Un sélecteur ne bloque jamais : si la liste ne peut pas être lue, le mode manuel accepte toujours
+l'identifiant. À noter, un champ cherchable est stocké sous la forme
+`{ "__rl": true, "mode": …, "value": … }`, d'où son écriture complète dans les exemples.
+
+
 ### Loan Product — create
 
 ```json
@@ -196,11 +213,31 @@ Chaque exemple ci-dessous est un nœud que vous pouvez coller dans un workflow n
 			"maximum_loan_amount": 40000,
 			"penalty_interest_rate": 12,
 			"grace_period_in_days": 5,
-			"loan_account": "Loans and Advances (Assets) - A",
-			"payment_account": "Bank Account - A",
-			"disbursement_account": "Bank Account - A",
-			"interest_income_account": "Interest Income - A",
-			"penalty_income_account": "Interest Income - A"
+			"loan_account": {
+				"__rl": true,
+				"mode": "name",
+				"value": "Loans and Advances (Assets) - A"
+			},
+			"payment_account": {
+				"__rl": true,
+				"mode": "name",
+				"value": "Bank Account - A"
+			},
+			"disbursement_account": {
+				"__rl": true,
+				"mode": "name",
+				"value": "Bank Account - A"
+			},
+			"interest_income_account": {
+				"__rl": true,
+				"mode": "name",
+				"value": "Interest Income - A"
+			},
+			"penalty_income_account": {
+				"__rl": true,
+				"mode": "name",
+				"value": "Interest Income - A"
+			}
 		}
 	},
 	"type": "n8n-nodes-frappe-lending.frappeLending",
@@ -255,7 +292,11 @@ Frappe rend `applicant_email_address` et `applicant_phone_number` obligatoires l
 	"parameters": {
 		"resource": "loanApplication",
 		"operation": "approve",
-		"documentId": "ACC-LOAP-2026-00001",
+		"documentId": {
+			"__rl": true,
+			"mode": "name",
+			"value": "ACC-LOAP-2026-00001"
+		},
 		"approvalOptions": { "submit": true }
 	},
 	"type": "n8n-nodes-frappe-lending.frappeLending",
@@ -306,7 +347,11 @@ C'est la soumission qui génère le `Loan Repayment Schedule` : un second nœud 
 	"parameters": {
 		"resource": "loan",
 		"operation": "submit",
-		"documentId": "={{ $json.name }}"
+		"documentId": {
+			"__rl": true,
+			"mode": "name",
+			"value": "={{ $json.name }}"
+		}
 	},
 	"type": "n8n-nodes-frappe-lending.frappeLending",
 	"typeVersion": 1,
@@ -354,7 +399,11 @@ Six nœuds, de bout en bout : créer le prêt, le soumettre, décaisser, puis en
 			"parameters": {
 				"resource": "loan",
 				"operation": "submit",
-				"documentId": "={{ $json.name }}"
+				"documentId": {
+					"__rl": true,
+					"mode": "name",
+					"value": "={{ $json.name }}"
+				}
 			},
 			"type": "n8n-nodes-frappe-lending.frappeLending",
 			"typeVersion": 1,
@@ -366,7 +415,11 @@ Six nœuds, de bout en bout : créer le prêt, le soumettre, décaisser, puis en
 			"parameters": {
 				"resource": "loanDisbursement",
 				"operation": "create",
-				"against_loan": "={{ $json.name }}",
+				"against_loan": {
+					"__rl": true,
+					"mode": "name",
+					"value": "={{ $json.name }}"
+				},
 				"disbursement_date": "2026-08-02",
 				"disbursed_amount": 18000,
 				"additionalFields": {
@@ -384,7 +437,11 @@ Six nœuds, de bout en bout : créer le prêt, le soumettre, décaisser, puis en
 			"parameters": {
 				"resource": "loanDisbursement",
 				"operation": "submit",
-				"documentId": "={{ $json.name }}"
+				"documentId": {
+					"__rl": true,
+					"mode": "name",
+					"value": "={{ $json.name }}"
+				}
 			},
 			"type": "n8n-nodes-frappe-lending.frappeLending",
 			"typeVersion": 1,
@@ -396,7 +453,11 @@ Six nœuds, de bout en bout : créer le prêt, le soumettre, décaisser, puis en
 			"parameters": {
 				"resource": "loanRepayment",
 				"operation": "create",
-				"against_loan": "={{ $('2. Submit Loan').item.json.name }}",
+				"against_loan": {
+					"__rl": true,
+					"mode": "name",
+					"value": "={{ $('2. Submit Loan').item.json.name }}"
+				},
 				"amount_paid": 337.42,
 				"value_date": "2026-09-01T00:00:00",
 				"additionalFields": { "repayment_type": "Normal Repayment" }
@@ -411,7 +472,11 @@ Six nœuds, de bout en bout : créer le prêt, le soumettre, décaisser, puis en
 			"parameters": {
 				"resource": "loanRepayment",
 				"operation": "submit",
-				"documentId": "={{ $json.name }}"
+				"documentId": {
+					"__rl": true,
+					"mode": "name",
+					"value": "={{ $json.name }}"
+				}
 			},
 			"type": "n8n-nodes-frappe-lending.frappeLending",
 			"typeVersion": 1,
@@ -444,11 +509,19 @@ Deux points font tenir cet enchaînement :
 	"parameters": {
 		"resource": "loanDisbursement",
 		"operation": "create",
-		"against_loan": "ACC-LOAN-2026-00001",
+		"against_loan": {
+			"__rl": true,
+			"mode": "name",
+			"value": "ACC-LOAN-2026-00001"
+		},
 		"disbursement_date": "2026-08-02",
 		"disbursed_amount": 18000,
 		"additionalFields": {
-			"bank_account": "Compte Jean Martin",
+			"bank_account": {
+				"__rl": true,
+				"mode": "name",
+				"value": "Compte Jean Martin"
+			},
 			"mode_of_payment": "Wire Transfer",
 			"reference_number": "VIR-20260802-4471",
 			"reference_date": "2026-08-02"
@@ -473,7 +546,11 @@ Pensez à **Submit** : un décaissement en brouillon ne déplace aucun argent.
 	"parameters": {
 		"resource": "loanRepayment",
 		"operation": "create",
-		"against_loan": "ACC-LOAN-2026-00001",
+		"against_loan": {
+			"__rl": true,
+			"mode": "name",
+			"value": "ACC-LOAN-2026-00001"
+		},
 		"amount_paid": 337.42,
 		"value_date": "2026-09-01T00:00:00",
 		"additionalFields": {
@@ -577,7 +654,11 @@ N'importe quelle resource soumettable, à partir de son identifiant de document 
 	"parameters": {
 		"resource": "loanDisbursement",
 		"operation": "cancel",
-		"documentId": "LM-DIS-00001"
+		"documentId": {
+			"__rl": true,
+			"mode": "name",
+			"value": "LM-DIS-00001"
+		}
 	},
 	"type": "n8n-nodes-frappe-lending.frappeLending",
 	"typeVersion": 1,
@@ -596,7 +677,11 @@ Annuler contrepasse les écritures comptables du document. Frappe refuse lorsqu'
 	"parameters": {
 		"resource": "loanProduct",
 		"operation": "delete",
-		"documentId": "CREDIT-AUTO-60"
+		"documentId": {
+			"__rl": true,
+			"mode": "name",
+			"value": "CREDIT-AUTO-60"
+		}
 	},
 	"type": "n8n-nodes-frappe-lending.frappeLending",
 	"typeVersion": 1,

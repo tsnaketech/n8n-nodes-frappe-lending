@@ -23,6 +23,7 @@ export const loanInterestAccrualDescription: INodeProperties[] = [
 		'loanInterestAccrual',
 		'The Frappe record "name" field. For an interest accrual it looks like LM-LIA-00001.',
 		['get'],
+		'LM-LIA-00001',
 	),
 	...getManyFields('loanInterestAccrual'),
 ];

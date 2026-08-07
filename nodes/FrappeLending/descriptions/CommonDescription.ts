@@ -23,8 +23,32 @@ export function omitFields(fields: INodeProperties[], names: string[]): INodePro
 	return fields.filter((field) => !names.includes(field.name));
 }
 
-/** The five CRUD operations, specialised for a given resource. */
-export function operationsFor(resource: string, singular: string): INodeProperties {
+/**
+ * Indefinite article for a resource label.
+ *
+ * Helpdesk, where this wording comes from, never needed it — ticket, team and customer all
+ * start with a consonant. The other packages do: "a employee", "a alert" or "a assignment"
+ * would be wrong, so the article is derived rather than written into the template.
+ */
+function articleFor(singular: string): string {
+	return /^[aeiou]/i.test(singular) ? 'an' : 'a';
+}
+
+/**
+ * The five CRUD operations, specialised for a given resource.
+ *
+ * Wording, `plural` and `articleFor` are aligned on the Helpdesk package, which is the
+ * reference for the whole family: one verb per operation ("Get", never "Retrieve"), no
+ * "new"/"existing" filler, and the plural passed in rather than derived — `${singular}s`
+ * produces "loan securitys".
+ */
+export function operationsFor(
+	resource: string,
+	singular: string,
+	plural = `${singular}s`,
+): INodeProperties {
+	const article = articleFor(singular);
+
 	return {
 		displayName: 'Operation',
 		name: 'operation',
@@ -35,32 +59,32 @@ export function operationsFor(resource: string, singular: string): INodeProperti
 			{
 				name: 'Create',
 				value: 'create',
-				description: `Create a new ${singular}`,
-				action: `Create a ${singular}`,
+				description: `Create ${article} ${singular}`,
+				action: `Create ${article} ${singular}`,
 			},
 			{
 				name: 'Delete',
 				value: 'delete',
-				description: `Supprimer un(e) ${singular}`,
-				action: `Delete a ${singular}`,
+				description: `Delete ${article} ${singular}`,
+				action: `Delete ${article} ${singular}`,
 			},
 			{
 				name: 'Get',
 				value: 'get',
-				description: `Retrieve a single ${singular}`,
-				action: `Get a ${singular}`,
+				description: `Get ${article} ${singular}`,
+				action: `Get ${article} ${singular}`,
 			},
 			{
 				name: 'Get Many',
 				value: 'getAll',
-				description: `Retrieve many ${singular}s`,
-				action: `Get many ${singular}s`,
+				description: `Get many ${plural}`,
+				action: `Get many ${plural}`,
 			},
 			{
 				name: 'Update',
 				value: 'update',
-				description: `Update an existing ${singular}`,
-				action: `Update a ${singular}`,
+				description: `Update ${article} ${singular}`,
+				action: `Update ${article} ${singular}`,
 			},
 		],
 		default: 'getAll',
@@ -75,7 +99,13 @@ export function operationsFor(resource: string, singular: string): INodeProperti
  * `Loan Disbursement` moves no money until it is submitted, so Submit is not an extra —
  * it is the second half of the operation.
  */
-export function submittableOperationsFor(resource: string, singular: string): INodeProperties {
+export function submittableOperationsFor(
+	resource: string,
+	singular: string,
+	plural = `${singular}s`,
+): INodeProperties {
+	const article = articleFor(singular);
+
 	return {
 		displayName: 'Operation',
 		name: 'operation',
@@ -86,44 +116,44 @@ export function submittableOperationsFor(resource: string, singular: string): IN
 			{
 				name: 'Cancel',
 				value: 'cancel',
-				description: `Annuler un(e) ${singular} soumis(e) (docstatus 2)`,
-				action: `Cancel a ${singular}`,
+				description: `Cancel a submitted ${singular} (docstatus 2)`,
+				action: `Cancel ${article} ${singular}`,
 			},
 			{
 				name: 'Create',
 				value: 'create',
-				description: `Create a new ${singular} as a draft`,
-				action: `Create a ${singular}`,
+				description: `Create ${article} ${singular} as a draft`,
+				action: `Create ${article} ${singular}`,
 			},
 			{
 				name: 'Delete',
 				value: 'delete',
-				description: `Supprimer un(e) ${singular}`,
-				action: `Delete a ${singular}`,
+				description: `Delete ${article} ${singular}`,
+				action: `Delete ${article} ${singular}`,
 			},
 			{
 				name: 'Get',
 				value: 'get',
-				description: `Retrieve a single ${singular}`,
-				action: `Get a ${singular}`,
+				description: `Get ${article} ${singular}`,
+				action: `Get ${article} ${singular}`,
 			},
 			{
 				name: 'Get Many',
 				value: 'getAll',
-				description: `Retrieve many ${singular}s`,
-				action: `Get many ${singular}s`,
+				description: `Get many ${plural}`,
+				action: `Get many ${plural}`,
 			},
 			{
 				name: 'Submit',
 				value: 'submit',
-				description: `Soumettre un(e) ${singular} (docstatus 1)`,
-				action: `Submit a ${singular}`,
+				description: `Submit a draft ${singular} (docstatus 1)`,
+				action: `Submit ${article} ${singular}`,
 			},
 			{
 				name: 'Update',
 				value: 'update',
-				description: `Update an existing ${singular}`,
-				action: `Update a ${singular}`,
+				description: `Update ${article} ${singular}`,
+				action: `Update ${article} ${singular}`,
 			},
 		],
 		default: 'getAll',
@@ -135,9 +165,15 @@ export function submittableOperationsFor(resource: string, singular: string): IN
  *
  * Only `Loan Application` uses this: it is the one doctype of the node whose lifecycle is
  * an approval workflow, with a `status` field at permlevel 1 — exactly the shape of
- * `Leave Application` in the Frappe HRMS node.
+ * `Leave Application` in the Frappe HR node.
  */
-export function approvalOperationsFor(resource: string, singular: string): INodeProperties {
+export function approvalOperationsFor(
+	resource: string,
+	singular: string,
+	plural = `${singular}s`,
+): INodeProperties {
+	const article = articleFor(singular);
+
 	return {
 		displayName: 'Operation',
 		name: 'operation',
@@ -148,56 +184,56 @@ export function approvalOperationsFor(resource: string, singular: string): INode
 			{
 				name: 'Approve',
 				value: 'approve',
-				description: `Approve a ${singular}. Do it on the draft: Frappe freezes the status as soon as it is submitted.`,
-				action: `Approve a ${singular}`,
+				description: `Approve ${article} ${singular}. Do it on the draft: Frappe freezes the status as soon as it is submitted.`,
+				action: `Approve ${article} ${singular}`,
 			},
 			{
 				name: 'Cancel',
 				value: 'cancel',
-				description: `Annuler un(e) ${singular} soumis(e) (docstatus 2)`,
-				action: `Cancel a ${singular}`,
+				description: `Cancel a submitted ${singular} (docstatus 2)`,
+				action: `Cancel ${article} ${singular}`,
 			},
 			{
 				name: 'Create',
 				value: 'create',
-				description: `Create a new ${singular} as a draft`,
-				action: `Create a ${singular}`,
+				description: `Create ${article} ${singular} as a draft`,
+				action: `Create ${article} ${singular}`,
 			},
 			{
 				name: 'Delete',
 				value: 'delete',
-				description: `Supprimer un(e) ${singular}`,
-				action: `Delete a ${singular}`,
+				description: `Delete ${article} ${singular}`,
+				action: `Delete ${article} ${singular}`,
 			},
 			{
 				name: 'Get',
 				value: 'get',
-				description: `Retrieve a single ${singular}`,
-				action: `Get a ${singular}`,
+				description: `Get ${article} ${singular}`,
+				action: `Get ${article} ${singular}`,
 			},
 			{
 				name: 'Get Many',
 				value: 'getAll',
-				description: `Retrieve many ${singular}s`,
-				action: `Get many ${singular}s`,
+				description: `Get many ${plural}`,
+				action: `Get many ${plural}`,
 			},
 			{
 				name: 'Reject',
 				value: 'reject',
-				description: `Reject a ${singular}. Do it on the draft: Frappe freezes the status as soon as it is submitted.`,
-				action: `Reject a ${singular}`,
+				description: `Reject ${article} ${singular}. Do it on the draft: Frappe freezes the status as soon as it is submitted.`,
+				action: `Reject ${article} ${singular}`,
 			},
 			{
 				name: 'Submit',
 				value: 'submit',
-				description: `Soumettre un(e) ${singular} (docstatus 1)`,
-				action: `Submit a ${singular}`,
+				description: `Submit a draft ${singular} (docstatus 1)`,
+				action: `Submit ${article} ${singular}`,
 			},
 			{
 				name: 'Update',
 				value: 'update',
-				description: `Update an existing ${singular}`,
-				action: `Update a ${singular}`,
+				description: `Update ${article} ${singular}`,
+				action: `Update ${article} ${singular}`,
 			},
 		],
 		default: 'getAll',
@@ -214,7 +250,13 @@ export function approvalOperationsFor(resource: string, singular: string): INode
  * would either be overwritten by the next scheduled run or leave the loan's general ledger
  * inconsistent with its own child tables.
  */
-export function readOperationsFor(resource: string, singular: string): INodeProperties {
+export function readOperationsFor(
+	resource: string,
+	singular: string,
+	plural = `${singular}s`,
+): INodeProperties {
+	const article = articleFor(singular);
+
 	return {
 		displayName: 'Operation',
 		name: 'operation',
@@ -225,14 +267,14 @@ export function readOperationsFor(resource: string, singular: string): INodeProp
 			{
 				name: 'Get',
 				value: 'get',
-				description: `Retrieve a single ${singular}`,
-				action: `Get a ${singular}`,
+				description: `Get ${article} ${singular}`,
+				action: `Get ${article} ${singular}`,
 			},
 			{
 				name: 'Get Many',
 				value: 'getAll',
-				description: `Retrieve many ${singular}s`,
-				action: `Get many ${singular}s`,
+				description: `Get many ${plural}`,
+				action: `Get many ${plural}`,
 			},
 		],
 		default: 'getAll',
@@ -240,22 +282,49 @@ export function readOperationsFor(resource: string, singular: string): INodeProp
 }
 
 /**
- * Document identifier (Frappe's `name` field), required by every operation that targets a
- * single record.
+ * Document targeted by every operation that acts on a single record, identified by Frappe's
+ * `name` field.
+ *
+ * A `resourceLocator` rather than a plain string: `name` is rarely something a user knows by
+ * heart — most doctypes here are autonamed with a series — so the list mode searches the site
+ * through `searchDocuments`. The `name` mode is kept for expressions and for the case where
+ * the search cannot run, so the locator is never a dead end.
+ *
+ * `extractValue: true` is mandatory when reading this parameter in `execute()`: the stored
+ * value is `{ mode, value }`, not the identifier.
  */
 export function documentIdField(
 	resource: string,
 	description: string,
 	operations: string[] = DOCUMENT_OPERATIONS,
+	placeholder?: string,
 ): INodeProperties {
 	return {
-		displayName: 'Document ID',
+		displayName: 'Document',
 		name: 'documentId',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		required: true,
 		displayOptions: { show: { resource: [resource], operation: operations } },
 		description,
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchDocuments',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder,
+			},
+		],
 	};
 }
 
@@ -318,8 +387,7 @@ export function getManyFields(resource: string): INodeProperties[] {
 					type: 'number',
 					default: 0,
 					typeOptions: { minValue: 0 },
-					description:
-						'Number of records to skip (limit_start). Ignored when "Return All" is on.',
+					description: 'Number of records to skip (limit_start). Ignored when "Return All" is on.',
 				},
 				{
 					displayName: 'Or Filters (JSON)',
@@ -345,7 +413,7 @@ export function getManyFields(resource: string): INodeProperties[] {
 						{ name: 'Descending', value: 'desc' },
 					],
 					default: 'desc',
-					description: 'Sens du tri',
+					description: 'Sort direction',
 				},
 			],
 		},

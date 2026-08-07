@@ -20,11 +20,13 @@ import {
  */
 const loanWriteOffFields: INodeProperties[] = [
 	{
-		displayName: 'Cost Center',
+		displayName: 'Cost Center Name or ID',
 		name: 'cost_center',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getCostCenters' },
 		default: '',
-		description: 'Lien vers un enregistrement du doctype Cost Center, par ex. Main - A.',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Is Settlement Write Off',
@@ -37,17 +39,53 @@ const loanWriteOffFields: INodeProperties[] = [
 	{
 		displayName: 'Loan',
 		name: 'loan',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'The "name" field of the loan concerned, e.g. ACC-LOAN-2026-00001',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchLoan',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'ACC-LOAN-2026-00001',
+			},
+		],
 	},
 	{
 		displayName: 'Loan Disbursement',
 		name: 'loan_disbursement',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description:
 			'Target drawdown, for a "Line of Credit" product. Not needed on a plain term loan.',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchLoanDisbursement',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'LM-DIS-00001',
+			},
+		],
 	},
 	{
 		displayName: 'Value Date',
@@ -55,15 +93,33 @@ const loanWriteOffFields: INodeProperties[] = [
 		type: 'dateTime',
 		default: '',
 		description:
-			"Date comptable de l'abandon. C'est un champ Date sur ce doctype, alors que le value_date d'un remboursement est un Datetime. Obligatoire depuis version-16.",
+			'Accounting date of the write-off. It is a Date field on this doctype, whereas the value_date of a repayment is a Datetime. Mandatory since version-16.',
 	},
 	{
 		displayName: 'Write Off Account',
 		name: 'write_off_account',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description:
 			'Expense account receiving the loss. Frappe takes the one from the loan product when the field is empty.',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchAccount',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'Loans - ACME',
+			},
+		],
 	},
 	{
 		displayName: 'Write Off Amount',
@@ -80,18 +136,42 @@ const loanWriteOffFields: INodeProperties[] = [
  * Repayment`: `validate()` does `self.posting_date = getdate()` unconditionally, so any value
  * sent is overwritten by today's date. The entries themselves are dated from `value_date`.
  */
-const REQUIRED_ON_CREATE = ['loan', 'write_off_amount', 'value_date'];
+/**
+ * Fields exposed at the top level on create, outside the collection.
+ *
+ * The node imports this list to know which parameters to read there, so the fields
+ * drawn here and the fields sent cannot drift apart.
+ */
+export const LOAN_WRITE_OFF_REQUIRED_ON_CREATE = ['loan', 'write_off_amount', 'value_date'];
 
 export const loanWriteOffDescription: INodeProperties[] = [
 	submittableOperationsFor('loanWriteOff', 'loan write off'),
 	{
 		displayName: 'Loan',
 		name: 'loan',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		required: true,
 		displayOptions: { show: { resource: ['loanWriteOff'], operation: ['create'] } },
 		description: 'The "name" field of the loan concerned, e.g. ACC-LOAN-2026-00001',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchLoan',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'ACC-LOAN-2026-00001',
+			},
+		],
 	},
 	{
 		displayName: 'Write Off Amount',
@@ -116,6 +196,7 @@ export const loanWriteOffDescription: INodeProperties[] = [
 		'loanWriteOff',
 		'The Frappe record "name" field. For a write-off it looks like LM-WO-00001.',
 		SUBMITTABLE_DOCUMENT_OPERATIONS,
+		'LM-WO-00001',
 	),
 	{
 		displayName: 'Additional Fields',
@@ -124,7 +205,7 @@ export const loanWriteOffDescription: INodeProperties[] = [
 		placeholder: 'Add field',
 		default: {},
 		displayOptions: { show: { resource: ['loanWriteOff'], operation: ['create'] } },
-		options: omitFields(loanWriteOffFields, REQUIRED_ON_CREATE),
+		options: omitFields(loanWriteOffFields, LOAN_WRITE_OFF_REQUIRED_ON_CREATE),
 	},
 	{
 		displayName: 'Update Fields',

@@ -33,13 +33,13 @@ export const loanRepaymentScheduleDescription: INodeProperties[] = [
 			{
 				name: 'Get',
 				value: 'get',
-				description: 'Retrieve a single loan repayment schedule',
+				description: 'Get a loan repayment schedule',
 				action: 'Get a loan repayment schedule',
 			},
 			{
 				name: 'Get Many',
 				value: 'getAll',
-				description: 'Retrieve many loan repayment schedules',
+				description: 'Get many loan repayment schedules',
 				action: 'Get many loan repayment schedules',
 			},
 			{
@@ -53,14 +53,15 @@ export const loanRepaymentScheduleDescription: INodeProperties[] = [
 		default: 'getAll',
 	},
 	{
-		displayName: 'Loan Product',
+		displayName: 'Loan Product Name or ID',
 		name: 'loan_product',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getLoanProducts' },
 		default: '',
 		required: true,
 		displayOptions: { show: { resource: ['loanRepaymentSchedule'], operation: ['simulate'] } },
 		description:
-			'The "name" field of the loan product, that is its Product Code. Frappe reads the schedule type to apply from it.',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Loan Amount',
@@ -127,6 +128,7 @@ export const loanRepaymentScheduleDescription: INodeProperties[] = [
 		'loanRepaymentSchedule',
 		'The Frappe record "name" field. For a repayment schedule it looks like LN-RS-2026-00001.',
 		['get'],
+		'LN-RS-2026-00001',
 	),
 	...getManyFields('loanRepaymentSchedule'),
 ];

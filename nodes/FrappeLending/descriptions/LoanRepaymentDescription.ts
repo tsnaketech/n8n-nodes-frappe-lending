@@ -67,9 +67,27 @@ const loanRepaymentFields: INodeProperties[] = [
 	{
 		displayName: 'Against Loan',
 		name: 'against_loan',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'The "name" field of the loan being repaid, e.g. ACC-LOAN-2026-00001',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchLoan',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'ACC-LOAN-2026-00001',
+			},
+		],
 	},
 	{
 		displayName: 'Amount Paid',
@@ -82,24 +100,61 @@ const loanRepaymentFields: INodeProperties[] = [
 	{
 		displayName: 'Bank Account',
 		name: 'bank_account',
-		type: 'string',
-		default: '',
-		description: "Lien vers un enregistrement du doctype Bank Account, celui de l'emprunteur",
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchBankAccount',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'Main Account - ACME',
+			},
+		],
 	},
 	{
-		displayName: 'Cost Center',
+		displayName: 'Cost Center Name or ID',
 		name: 'cost_center',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getCostCenters' },
 		default: '',
-		description: 'Lien vers un enregistrement du doctype Cost Center, par ex. Main - A.',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Loan Disbursement',
 		name: 'loan_disbursement',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description:
 			'Target drawdown, for a "Line of Credit" product where each disbursement carries its own schedule. Not needed on a plain term loan.',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchLoanDisbursement',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'LM-DIS-00001',
+			},
+		],
 	},
 	{
 		displayName: 'Manual Remarks',
@@ -111,18 +166,20 @@ const loanRepaymentFields: INodeProperties[] = [
 			'Free-text comment. The field is allow_on_submit: it is the only one Update can still write on a submitted repayment.',
 	},
 	{
-		displayName: 'Mode of Payment',
+		displayName: 'Mode of Payment Name or ID',
 		name: 'mode_of_payment',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getModesOfPayment' },
 		default: '',
-		description: 'Lien vers un enregistrement du doctype Mode of Payment, par ex. Wire Transfer.',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Reference Date',
 		name: 'reference_date',
 		type: 'dateTime',
 		default: '',
-		description: "Date de l'encaissement chez la banque, pour rapprochement",
+		description: 'Date the payment was received at the bank, for reconciliation',
 	},
 	{
 		displayName: 'Reference Number',
@@ -134,10 +191,28 @@ const loanRepaymentFields: INodeProperties[] = [
 	{
 		displayName: 'Repayment Account',
 		name: 'payment_account',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description:
 			'Account debited by the entry. Frappe takes it from the loan product when the field is empty.',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchAccount',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'Loans - ACME',
+			},
+		],
 	},
 	{
 		displayName: 'Repayment Type',
@@ -171,18 +246,42 @@ const loanRepaymentFields: INodeProperties[] = [
  * therefore mean offering a field that does nothing, and letting the user believe the entry
  * is dated yesterday when it will be dated today.
  */
-const REQUIRED_ON_CREATE = ['against_loan', 'amount_paid', 'value_date'];
+/**
+ * Fields exposed at the top level on create, outside the collection.
+ *
+ * The node imports this list to know which parameters to read there, so the fields
+ * drawn here and the fields sent cannot drift apart.
+ */
+export const LOAN_REPAYMENT_REQUIRED_ON_CREATE = ['against_loan', 'amount_paid', 'value_date'];
 
 export const loanRepaymentDescription: INodeProperties[] = [
 	submittableOperationsFor('loanRepayment', 'loan repayment'),
 	{
 		displayName: 'Against Loan',
 		name: 'against_loan',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		required: true,
 		displayOptions: { show: { resource: ['loanRepayment'], operation: ['create'] } },
 		description: 'The "name" field of the loan being repaid, e.g. ACC-LOAN-2026-00001',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchLoan',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'ACC-LOAN-2026-00001',
+			},
+		],
 	},
 	{
 		displayName: 'Amount Paid',
@@ -207,6 +306,7 @@ export const loanRepaymentDescription: INodeProperties[] = [
 		'loanRepayment',
 		'The Frappe record "name" field. For a repayment it looks like LM-REP-0001.',
 		SUBMITTABLE_DOCUMENT_OPERATIONS,
+		'LM-REP-0001',
 	),
 	{
 		displayName: 'Additional Fields',
@@ -215,7 +315,7 @@ export const loanRepaymentDescription: INodeProperties[] = [
 		placeholder: 'Add field',
 		default: {},
 		displayOptions: { show: { resource: ['loanRepayment'], operation: ['create'] } },
-		options: omitFields(loanRepaymentFields, REQUIRED_ON_CREATE),
+		options: omitFields(loanRepaymentFields, LOAN_REPAYMENT_REQUIRED_ON_CREATE),
 	},
 	{
 		displayName: 'Update Fields',

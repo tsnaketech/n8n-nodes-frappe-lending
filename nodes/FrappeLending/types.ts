@@ -32,7 +32,7 @@ export type FrappeLendingResource = keyof typeof DOCTYPE_BY_RESOURCE;
 export function getDoctype(resource: string): string {
 	const doctype = DOCTYPE_BY_RESOURCE[resource as FrappeLendingResource];
 	if (doctype === undefined) {
-		throw new Error(`Resource inconnue : ${resource}`);
+		throw new Error(`Unknown resource: ${resource}`);
 	}
 	return doctype;
 }
@@ -43,7 +43,7 @@ export type DateKind = 'date' | 'datetime';
 /**
  * Date typing **per resource**, not global.
  *
- * The Frappe HRMS node gets away with two flat sets of field names because a field name
+ * The Frappe HR node gets away with two flat sets of field names because a field name
  * means the same thing everywhere in HRMS. Lending breaks that: the same `fieldname` is a
  * `Date` on one doctype and a `Datetime` on another.
  *

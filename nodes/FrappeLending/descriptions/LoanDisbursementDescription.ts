@@ -26,23 +26,60 @@ const loanDisbursementFields: INodeProperties[] = [
 	{
 		displayName: 'Against Loan',
 		name: 'against_loan',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'The "name" field of the loan being disbursed, e.g. ACC-LOAN-2026-00001',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchLoan',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'ACC-LOAN-2026-00001',
+			},
+		],
 	},
 	{
 		displayName: 'Bank Account',
 		name: 'bank_account',
-		type: 'string',
-		default: '',
-		description: "Lien vers un enregistrement du doctype Bank Account, celui de l'emprunteur",
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchBankAccount',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'Main Account - ACME',
+			},
+		],
 	},
 	{
-		displayName: 'Cost Center',
+		displayName: 'Cost Center Name or ID',
 		name: 'cost_center',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getCostCenters' },
 		default: '',
-		description: 'Lien vers un enregistrement du doctype Cost Center, par ex. Main - A.',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Disbursed Amount',
@@ -55,9 +92,28 @@ const loanDisbursementFields: INodeProperties[] = [
 	{
 		displayName: 'Disbursement Account',
 		name: 'disbursement_account',
-		type: 'string',
-		default: '',
-		description: 'Account credited by the entry. Frappe takes it from the loan when the field is empty.',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
+		description:
+			'Account credited by the entry. Frappe takes it from the loan when the field is empty.',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchAccount',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'Loans - ACME',
+			},
+		],
 	},
 	{
 		displayName: 'Disbursement Date',
@@ -68,18 +124,20 @@ const loanDisbursementFields: INodeProperties[] = [
 			'Disbursement date. This is what starts the interest accrual, not the document creation date.',
 	},
 	{
-		displayName: 'Mode of Payment',
+		displayName: 'Mode of Payment Name or ID',
 		name: 'mode_of_payment',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getModesOfPayment' },
 		default: '',
-		description: 'Lien vers un enregistrement du doctype Mode of Payment, par ex. Wire Transfer.',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Reference Date',
 		name: 'reference_date',
 		type: 'dateTime',
 		default: '',
-		description: 'Date du virement chez la banque, pour rapprochement',
+		description: 'Date of the transfer at the bank, for reconciliation',
 	},
 	{
 		displayName: 'Reference Number',
@@ -140,18 +198,46 @@ const loanDisbursementFields: INodeProperties[] = [
 	},
 ];
 
-const REQUIRED_ON_CREATE = ['against_loan', 'disbursement_date', 'disbursed_amount'];
+/**
+ * Fields exposed at the top level on create, outside the collection.
+ *
+ * The node imports this list to know which parameters to read there, so the fields
+ * drawn here and the fields sent cannot drift apart.
+ */
+export const LOAN_DISBURSEMENT_REQUIRED_ON_CREATE = [
+	'against_loan',
+	'disbursement_date',
+	'disbursed_amount',
+];
 
 export const loanDisbursementDescription: INodeProperties[] = [
 	submittableOperationsFor('loanDisbursement', 'loan disbursement'),
 	{
 		displayName: 'Against Loan',
 		name: 'against_loan',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		required: true,
 		displayOptions: { show: { resource: ['loanDisbursement'], operation: ['create'] } },
 		description: 'The "name" field of the loan being disbursed, e.g. ACC-LOAN-2026-00001',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchLoan',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'ACC-LOAN-2026-00001',
+			},
+		],
 	},
 	{
 		displayName: 'Disbursement Date',
@@ -175,6 +261,7 @@ export const loanDisbursementDescription: INodeProperties[] = [
 		'loanDisbursement',
 		'The Frappe record "name" field. For a disbursement it looks like LM-DIS-00001.',
 		SUBMITTABLE_DOCUMENT_OPERATIONS,
+		'LM-DIS-00001',
 	),
 	{
 		displayName: 'Additional Fields',
@@ -183,7 +270,7 @@ export const loanDisbursementDescription: INodeProperties[] = [
 		placeholder: 'Add field',
 		default: {},
 		displayOptions: { show: { resource: ['loanDisbursement'], operation: ['create'] } },
-		options: omitFields(loanDisbursementFields, REQUIRED_ON_CREATE),
+		options: omitFields(loanDisbursementFields, LOAN_DISBURSEMENT_REQUIRED_ON_CREATE),
 	},
 	{
 		displayName: 'Update Fields',

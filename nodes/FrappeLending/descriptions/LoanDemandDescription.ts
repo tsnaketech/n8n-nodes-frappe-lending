@@ -24,6 +24,7 @@ export const loanDemandDescription: INodeProperties[] = [
 		'loanDemand',
 		'The Frappe record "name" field. For a loan demand it looks like LM-LD-00001.',
 		['get'],
+		'LM-LD-00001',
 	),
 	...getManyFields('loanDemand'),
 ];

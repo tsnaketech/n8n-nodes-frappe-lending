@@ -48,43 +48,49 @@ const loanProductFields: INodeProperties[] = [
 			'Outstanding amount below which Frappe automatically settles the loan, in the company currency',
 	},
 	{
-		displayName: 'Collection Offset Sequence for Settlement Collection',
+		displayName: 'Collection Offset Sequence for Settlement Collection Name or ID',
 		name: 'collection_offset_sequence_for_settlement_collection',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getDemandOffsetOrders' },
 		default: '',
 		description:
-			'Link to a Loan Demand Offset Order, applied when a negotiated settlement is received',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
-		displayName: 'Collection Offset Sequence for Standard Asset',
+		displayName: 'Collection Offset Sequence for Standard Asset Name or ID',
 		name: 'collection_offset_sequence_for_standard_asset',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getDemandOffsetOrders' },
 		default: '',
 		description:
-			'Link to a Loan Demand Offset Order: the order in which a receipt is applied to penalty, interest, principal and charges. Version-16 validates it in Python and refuses to create the product when it is empty, unless the company carries a default one.',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
-		displayName: 'Collection Offset Sequence for Sub-Standard Asset',
+		displayName: 'Collection Offset Sequence for Sub-Standard Asset Name or ID',
 		name: 'collection_offset_sequence_for_sub_standard_asset',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getDemandOffsetOrders' },
 		default: '',
 		description:
-			'Link to a Loan Demand Offset Order, applied once the loan is classified NPA (non-performing asset)',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
-		displayName: 'Collection Offset Sequence for Written-Off Asset',
+		displayName: 'Collection Offset Sequence for Written-Off Asset Name or ID',
 		name: 'collection_offset_sequence_for_written_off_asset',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getDemandOffsetOrders' },
 		default: '',
 		description:
-			'Link to a Loan Demand Offset Order, applied to recoveries on an already written-off debt',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
-		displayName: 'Company',
+		displayName: 'Company Name or ID',
 		name: 'company',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getCompanies' },
 		default: '',
-		description: 'The "name" field of the ERPNext company, e.g. Acme SAS',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Cyclic Day of the Month',
@@ -112,9 +118,27 @@ const loanProductFields: INodeProperties[] = [
 	{
 		displayName: 'Disbursement Account',
 		name: 'disbursement_account',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'Account credited on disbursement, e.g. Bank Account - A',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchAccount',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'Loans - ACME',
+			},
+		],
 	},
 	{
 		displayName: 'Grace Period in Days',
@@ -126,16 +150,52 @@ const loanProductFields: INodeProperties[] = [
 	{
 		displayName: 'Interest Income Account',
 		name: 'interest_income_account',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'Income account accrued interest is booked to',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchAccount',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'Loans - ACME',
+			},
+		],
 	},
 	{
 		displayName: 'Interest Receivable Account',
 		name: 'interest_receivable_account',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'Asset account carrying accrued interest not received yet',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchAccount',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'Loans - ACME',
+			},
+		],
 	},
 	{
 		displayName: 'Is Term Loan',
@@ -148,16 +208,36 @@ const loanProductFields: INodeProperties[] = [
 	{
 		displayName: 'Loan Account',
 		name: 'loan_account',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'Asset account carrying the outstanding principal',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchAccount',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'Loans - ACME',
+			},
+		],
 	},
 	{
-		displayName: 'Loan Category',
+		displayName: 'Loan Category Name or ID',
 		name: 'loan_category',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getLoanCategories' },
 		default: '',
-		description: 'Lien vers un enregistrement du doctype Loan Category',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Maximum Loan Amount',
@@ -177,9 +257,27 @@ const loanProductFields: INodeProperties[] = [
 	{
 		displayName: 'Penalty Income Account',
 		name: 'penalty_income_account',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'Income account receiving late penalties',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchAccount',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'Loans - ACME',
+			},
+		],
 	},
 	{
 		displayName: 'Penalty Interest Rate',
@@ -191,9 +289,27 @@ const loanProductFields: INodeProperties[] = [
 	{
 		displayName: 'Penalty Receivable Account',
 		name: 'penalty_receivable_account',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'Asset account carrying accrued penalties not received yet',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchAccount',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'Loans - ACME',
+			},
+		],
 	},
 	{
 		displayName: 'Product Code',
@@ -220,9 +336,27 @@ const loanProductFields: INodeProperties[] = [
 	{
 		displayName: 'Repayment Account',
 		name: 'payment_account',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'Account debited by a repayment, e.g. Bank Account - A',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchAccount',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'Loans - ACME',
+			},
+		],
 	},
 	{
 		displayName: 'Repayment Date On',
@@ -262,13 +396,42 @@ const loanProductFields: INodeProperties[] = [
 	{
 		displayName: 'Write Off Account',
 		name: 'write_off_account',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'Expense account receiving write-offs',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchAccount',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'Loans - ACME',
+			},
+		],
 	},
 ];
 
-const REQUIRED_ON_CREATE = ['product_code', 'product_name', 'company', 'rate_of_interest'];
+/**
+ * Fields exposed at the top level on create, outside the collection.
+ *
+ * The node imports this list to know which parameters to read there, so the fields
+ * drawn here and the fields sent cannot drift apart.
+ */
+export const LOAN_PRODUCT_REQUIRED_ON_CREATE = [
+	'product_code',
+	'product_name',
+	'company',
+	'rate_of_interest',
+];
 
 export const loanProductDescription: INodeProperties[] = [
 	operationsFor('loanProduct', 'loan product'),
@@ -279,8 +442,7 @@ export const loanProductDescription: INodeProperties[] = [
 		default: '',
 		required: true,
 		displayOptions: { show: { resource: ['loanProduct'], operation: ['create'] } },
-		description:
-			'Product code, which becomes the document identifier. Must be unique on the site.',
+		description: 'Product code, which becomes the document identifier. Must be unique on the site.',
 	},
 	{
 		displayName: 'Product Name',
@@ -292,13 +454,15 @@ export const loanProductDescription: INodeProperties[] = [
 		description: 'Human-readable product label, e.g. Car loan 60 months',
 	},
 	{
-		displayName: 'Company',
+		displayName: 'Company Name or ID',
 		name: 'company',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getCompanies' },
 		default: '',
 		required: true,
 		displayOptions: { show: { resource: ['loanProduct'], operation: ['create'] } },
-		description: 'The "name" field of the ERPNext company, e.g. Acme SAS',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Rate of Interest',
@@ -312,6 +476,8 @@ export const loanProductDescription: INodeProperties[] = [
 	documentIdField(
 		'loanProduct',
 		'The Frappe record "name" field. For a loan product it is its "Product Code", e.g. CREDIT-AUTO-60.',
+		undefined,
+		'CREDIT-AUTO-60',
 	),
 	{
 		displayName: 'Additional Fields',
@@ -320,7 +486,7 @@ export const loanProductDescription: INodeProperties[] = [
 		placeholder: 'Add field',
 		default: {},
 		displayOptions: { show: { resource: ['loanProduct'], operation: ['create'] } },
-		options: omitFields(loanProductFields, REQUIRED_ON_CREATE),
+		options: omitFields(loanProductFields, LOAN_PRODUCT_REQUIRED_ON_CREATE),
 	},
 	{
 		displayName: 'Update Fields',

@@ -65,18 +65,22 @@ const loanFields: INodeProperties[] = [
 			'Whether Frappe should create and submit the Loan Disbursement itself when the loan is submitted. Handy for a one-shot disbursement; leave it off when the loan is disbursed in tranches.',
 	},
 	{
-		displayName: 'Company',
+		displayName: 'Company Name or ID',
 		name: 'company',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getCompanies' },
 		default: '',
-		description: 'The "name" field of the lending ERPNext company, e.g. Acme SAS',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
-		displayName: 'Cost Center',
+		displayName: 'Cost Center Name or ID',
 		name: 'cost_center',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getCostCenters' },
 		default: '',
-		description: 'Lien vers un enregistrement du doctype Cost Center, par ex. Main - A.',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Freeze Account',
@@ -127,28 +131,31 @@ const loanFields: INodeProperties[] = [
 			'Sanctioned amount, in the company currency. Frappe ignores it for a "Line of Credit" product, which works from a limit rather than a fixed amount.',
 	},
 	{
-		displayName: 'Loan Category',
+		displayName: 'Loan Category Name or ID',
 		name: 'loan_category',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getLoanCategories' },
 		default: '',
 		description:
-			'Lien vers un enregistrement du doctype Loan Category. Frappe le reprend du produit si le champ est vide.',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
-		displayName: 'Loan Partner',
+		displayName: 'Loan Partner Name or ID',
 		name: 'loan_partner',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getLoanPartners' },
 		default: '',
 		description:
-			'Link to a Loan Partner doctype record, for a co-funded loan. Triggers the partner share computation on every instalment.',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
-		displayName: 'Loan Product',
+		displayName: 'Loan Product Name or ID',
 		name: 'loan_product',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getLoanProducts' },
 		default: '',
 		description:
-			'The "name" field of the loan product, that is its Product Code. It drives the rate, the accounts and the schedule type.',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Manual NPA',
@@ -275,7 +282,13 @@ const loanFields: INodeProperties[] = [
 	},
 ];
 
-const REQUIRED_ON_CREATE = ['applicant_type', 'applicant', 'company', 'loan_product'];
+/**
+ * Fields exposed at the top level on create, outside the collection.
+ *
+ * The node imports this list to know which parameters to read there, so the fields
+ * drawn here and the fields sent cannot drift apart.
+ */
+export const LOAN_REQUIRED_ON_CREATE = ['applicant_type', 'applicant', 'company', 'loan_product'];
 
 export const loanDescription: INodeProperties[] = [
 	{
@@ -299,25 +312,25 @@ export const loanDescription: INodeProperties[] = [
 			{
 				name: 'Cancel',
 				value: 'cancel',
-				description: 'Annuler un(e) loan soumis(e) (docstatus 2)',
+				description: 'Cancel a submitted loan (docstatus 2)',
 				action: 'Cancel a loan',
 			},
 			{
 				name: 'Create',
 				value: 'create',
-				description: 'Create a new loan as a draft',
+				description: 'Create a loan as a draft',
 				action: 'Create a loan',
 			},
 			{
 				name: 'Delete',
 				value: 'delete',
-				description: 'Supprimer un(e) loan',
+				description: 'Delete a loan',
 				action: 'Delete a loan',
 			},
 			{
 				name: 'Get',
 				value: 'get',
-				description: 'Retrieve a single loan',
+				description: 'Get a loan',
 				action: 'Get a loan',
 			},
 			{
@@ -330,7 +343,7 @@ export const loanDescription: INodeProperties[] = [
 			{
 				name: 'Get Many',
 				value: 'getAll',
-				description: 'Retrieve many loans',
+				description: 'Get many loans',
 				action: 'Get many loans',
 			},
 			{
@@ -342,13 +355,13 @@ export const loanDescription: INodeProperties[] = [
 			{
 				name: 'Submit',
 				value: 'submit',
-				description: 'Soumettre un(e) loan (docstatus 1)',
+				description: 'Submit a draft loan (docstatus 1)',
 				action: 'Submit a loan',
 			},
 			{
 				name: 'Update',
 				value: 'update',
-				description: 'Update an existing loan',
+				description: 'Update a loan',
 				action: 'Update a loan',
 			},
 		],
@@ -371,30 +384,36 @@ export const loanDescription: INodeProperties[] = [
 		default: '',
 		required: true,
 		displayOptions: { show: { resource: ['loan'], operation: ['create'] } },
-		description: 'The "name" field of the borrower, e.g. CUST-2026-00012 for a Customer or HR-EMP-00001 for an Employee',
+		description:
+			'The "name" field of the borrower, e.g. CUST-2026-00012 for a Customer or HR-EMP-00001 for an Employee',
 	},
 	{
-		displayName: 'Company',
+		displayName: 'Company Name or ID',
 		name: 'company',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getCompanies' },
 		default: '',
 		required: true,
 		displayOptions: { show: { resource: ['loan'], operation: ['create'] } },
-		description: 'The "name" field of the lending ERPNext company, e.g. Acme SAS',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
-		displayName: 'Loan Product',
+		displayName: 'Loan Product Name or ID',
 		name: 'loan_product',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getLoanProducts' },
 		default: '',
 		required: true,
 		displayOptions: { show: { resource: ['loan'], operation: ['create'] } },
-		description: 'The "name" field of the loan product, that is its Product Code, e.g. CREDIT-AUTO-60',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	documentIdField(
 		'loan',
 		'The Frappe record "name" field. For a loan it looks like ACC-LOAN-2026-00001.',
 		[...SUBMITTABLE_DOCUMENT_OPERATIONS, 'applyCharge', 'getDueDetails', 'requestClosure'],
+		'ACC-LOAN-2026-00001',
 	),
 	{
 		displayName: 'As on Date',
@@ -451,8 +470,7 @@ export const loanDescription: INodeProperties[] = [
 				name: 'charge_applicable_date',
 				type: 'dateTime',
 				default: '',
-				description:
-					'Date the charge falls due. Frappe uses today when the field is empty.',
+				description: 'Date the charge falls due. Frappe uses today when the field is empty.',
 			},
 			{
 				displayName: 'Percentage',
@@ -505,7 +523,7 @@ export const loanDescription: INodeProperties[] = [
 		placeholder: 'Add field',
 		default: {},
 		displayOptions: { show: { resource: ['loan'], operation: ['create'] } },
-		options: omitFields(loanFields, REQUIRED_ON_CREATE),
+		options: omitFields(loanFields, LOAN_REQUIRED_ON_CREATE),
 	},
 	{
 		displayName: 'Update Fields',

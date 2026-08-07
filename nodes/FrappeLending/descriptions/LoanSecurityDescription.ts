@@ -39,7 +39,7 @@ const loanSecurityFields: INodeProperties[] = [
 		type: 'string',
 		default: '',
 		description:
-			"Code de la garantie. Frappe s'en sert comme identifiant du document (autoname field:loan_security_code).",
+			'Code of the security. Frappe uses it as the document identifier (autoname field:loan_security_code).',
 	},
 	{
 		displayName: 'Loan Security Name',
@@ -49,12 +49,13 @@ const loanSecurityFields: INodeProperties[] = [
 		description: 'Human-readable asset label, e.g. Renault Clio 2024 – AB-123-CD',
 	},
 	{
-		displayName: 'Loan Security Type',
+		displayName: 'Loan Security Type Name or ID',
 		name: 'loan_security_type',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getLoanSecurityTypes' },
 		default: '',
 		description:
-			'Link to a Loan Security Type doctype record, e.g. Vehicle or Gold. It carries the default haircut and ratio.',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Loan to Value Ratio',
@@ -74,10 +75,20 @@ const loanSecurityFields: INodeProperties[] = [
 	},
 ];
 
-const REQUIRED_ON_CREATE = ['loan_security_code', 'loan_security_name', 'loan_security_type'];
+/**
+ * Fields exposed at the top level on create, outside the collection.
+ *
+ * The node imports this list to know which parameters to read there, so the fields
+ * drawn here and the fields sent cannot drift apart.
+ */
+export const LOAN_SECURITY_REQUIRED_ON_CREATE = [
+	'loan_security_code',
+	'loan_security_name',
+	'loan_security_type',
+];
 
 export const loanSecurityDescription: INodeProperties[] = [
-	operationsFor('loanSecurity', 'loan security'),
+	operationsFor('loanSecurity', 'loan security', 'loan securities'),
 	{
 		displayName: 'Loan Security Code',
 		name: 'loan_security_code',
@@ -98,18 +109,21 @@ export const loanSecurityDescription: INodeProperties[] = [
 		description: 'Human-readable asset label, e.g. Renault Clio 2024 – AB-123-CD',
 	},
 	{
-		displayName: 'Loan Security Type',
+		displayName: 'Loan Security Type Name or ID',
 		name: 'loan_security_type',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getLoanSecurityTypes' },
 		default: '',
 		required: true,
 		displayOptions: { show: { resource: ['loanSecurity'], operation: ['create'] } },
 		description:
-			'Lien vers un enregistrement du doctype Loan Security Type, par ex. Vehicle ou Gold.',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	documentIdField(
 		'loanSecurity',
 		'The Frappe record "name" field. For a security it is its "Loan Security Code", e.g. VEH-AB123CD.',
+		undefined,
+		'VEH-AB123CD',
 	),
 	{
 		displayName: 'Additional Fields',
@@ -118,7 +132,7 @@ export const loanSecurityDescription: INodeProperties[] = [
 		placeholder: 'Add field',
 		default: {},
 		displayOptions: { show: { resource: ['loanSecurity'], operation: ['create'] } },
-		options: omitFields(loanSecurityFields, REQUIRED_ON_CREATE),
+		options: omitFields(loanSecurityFields, LOAN_SECURITY_REQUIRED_ON_CREATE),
 	},
 	{
 		displayName: 'Update Fields',

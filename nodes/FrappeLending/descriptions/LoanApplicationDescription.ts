@@ -35,8 +35,7 @@ const loanApplicationFields: INodeProperties[] = [
 		name: 'address_line_1',
 		type: 'string',
 		default: '',
-		description:
-			"Adresse du demandeur. Frappe ne l'utilise que pour un demandeur de type Customer.",
+		description: 'Address of the applicant. Frappe only uses it for an applicant of type Customer.',
 	},
 	{
 		displayName: 'Address Line 2',
@@ -57,10 +56,9 @@ const loanApplicationFields: INodeProperties[] = [
 		displayName: 'Applicant Email Address',
 		name: 'applicant_email_address',
 		type: 'string',
-		placeholder: 'nom@email.com',
+		placeholder: 'name@example.com',
 		default: '',
-		description:
-			'Applicant e-mail. Frappe makes it mandatory when "Applicant Type" is Customer.',
+		description: 'Applicant e-mail. Frappe makes it mandatory when "Applicant Type" is Customer.',
 	},
 	{
 		displayName: 'Applicant Name',
@@ -92,21 +90,41 @@ const loanApplicationFields: INodeProperties[] = [
 		name: 'city',
 		type: 'string',
 		default: '',
-		description: 'Ville du demandeur',
+		description: "Applicant's city",
 	},
 	{
-		displayName: 'Company',
+		displayName: 'Company Name or ID',
 		name: 'company',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getCompanies' },
 		default: '',
-		description: 'The "name" field of the lending ERPNext company, e.g. Acme SAS',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Country',
 		name: 'country',
-		type: 'string',
-		default: '',
-		description: 'Lien vers un enregistrement du doctype Country, par ex. France.',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
+		description: 'Link to a Country record, e.g. France',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchCountry',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'France',
+			},
+		],
 	},
 	{
 		displayName: 'Is Secured Loan',
@@ -124,19 +142,22 @@ const loanApplicationFields: INodeProperties[] = [
 		description: 'Requested amount, in the company currency',
 	},
 	{
-		displayName: 'Loan Product',
+		displayName: 'Loan Product Name or ID',
 		name: 'loan_product',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getLoanProducts' },
 		default: '',
 		description:
-			'The "name" field of the loan product, that is its Product Code. Note: the doctype was called Loan Type before ERPNext v14.',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
-		displayName: 'Loan Purpose',
+		displayName: 'Loan Purpose Name or ID',
 		name: 'loan_purpose',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getLoanPurposes' },
 		default: '',
-		description: 'Lien vers un enregistrement du doctype Loan Purpose',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Posting Date',
@@ -200,7 +221,13 @@ const loanApplicationFields: INodeProperties[] = [
 	},
 ];
 
-const REQUIRED_ON_CREATE = ['applicant_type', 'company', 'loan_product'];
+/**
+ * Fields exposed at the top level on create, outside the collection.
+ *
+ * The node imports this list to know which parameters to read there, so the fields
+ * drawn here and the fields sent cannot drift apart.
+ */
+export const LOAN_APPLICATION_REQUIRED_ON_CREATE = ['applicant_type', 'company', 'loan_product'];
 
 export const loanApplicationDescription: INodeProperties[] = [
 	approvalOperationsFor('loanApplication', 'loan application'),
@@ -215,27 +242,32 @@ export const loanApplicationDescription: INodeProperties[] = [
 		description: 'Doctype targeted by "Applicant": Customer or Employee',
 	},
 	{
-		displayName: 'Company',
+		displayName: 'Company Name or ID',
 		name: 'company',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getCompanies' },
 		default: '',
 		required: true,
 		displayOptions: { show: { resource: ['loanApplication'], operation: ['create'] } },
-		description: 'The "name" field of the lending ERPNext company, e.g. Acme SAS',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
-		displayName: 'Loan Product',
+		displayName: 'Loan Product Name or ID',
 		name: 'loan_product',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getLoanProducts' },
 		default: '',
 		required: true,
 		displayOptions: { show: { resource: ['loanApplication'], operation: ['create'] } },
-		description: 'The "name" field of the loan product, that is its Product Code, e.g. CREDIT-AUTO-60',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	documentIdField(
 		'loanApplication',
 		'The Frappe record "name" field. For a loan application it looks like ACC-LOAP-2026-00001.',
 		['get', 'update', 'delete', 'submit', 'cancel', 'approve', 'reject'],
+		'ACC-LOAP-2026-00001',
 	),
 	{
 		displayName: 'Additional Fields',
@@ -244,7 +276,7 @@ export const loanApplicationDescription: INodeProperties[] = [
 		placeholder: 'Add field',
 		default: {},
 		displayOptions: { show: { resource: ['loanApplication'], operation: ['create'] } },
-		options: omitFields(loanApplicationFields, REQUIRED_ON_CREATE),
+		options: omitFields(loanApplicationFields, LOAN_APPLICATION_REQUIRED_ON_CREATE),
 	},
 	{
 		displayName: 'Update Fields',
